@@ -22,6 +22,14 @@ const spinner = document.getElementById("loading");
 const container = document.getElementById("rss-container");
 const refreshBtn = document.getElementById("refresh-btn");
 
+const lastRefreshEl = document.getElementById("last-refresh");
+
+function updateLastRefreshTime() {
+  const now = new Date();
+  lastRefreshEl.textContent = `Last refreshed: ${now.toLocaleTimeString()}`;
+}
+
+
 function showSpinner() {
   spinner.classList.remove("hidden");
 }
@@ -44,16 +52,31 @@ async function fetchFeed(url) {
 }
 
 function createCard(item) {
+  const description = item.description || item.content || "";
+  const shortDesc = description.length > 300
+    ? description.slice(0, 300) + "..."
+    : description;
+
   return `
-    <div class="bg-white rounded shadow p-4 flex space-x-4 mb-4">
+    <div class="bg-white rounded shadow p-4 flex space-x-4 mb-4 text-sm">
       ${item.thumbnail ? `<img src="${item.thumbnail}" alt="" class="w-24 h-24 object-cover rounded">` : ''}
-      <div>
-        <a href="${item.link}" target="_blank" class="text-lg font-semibold hover:underline">${item.title}</a>
-        <p class="text-sm text-gray-600 mt-1">${item.pubDate ? new Date(item.pubDate).toLocaleString() : ''}</p>
+      <div class="flex-1">
+        <a href="${item.link}" target="_blank" class="text-base font-semibold hover:underline block">
+          ${item.title}
+        </a>
+        <p class="text-gray-500 mt-1">${item.pubDate ? new Date(item.pubDate).toLocaleString() : ''}</p>
+        <p class="text-gray-700 mt-2">${stripHtml(shortDesc)}</p>
       </div>
     </div>
   `;
 }
+
+function stripHtml(html) {
+  const tmp = document.createElement("div");
+  tmp.innerHTML = html;
+  return tmp.textContent || tmp.innerText || "";
+}
+
 
 function createErrorCard(url) {
   return `
@@ -112,6 +135,7 @@ async function loadFeeds() {
   }
 
   hideSpinner();
+  updateLastRefreshTime();
 }
 
 // Event: Refresh button
@@ -120,4 +144,5 @@ refreshBtn.addEventListener("click", () => {
 });
 
 // Load on page ready
+
 window.onload = loadFeeds;
